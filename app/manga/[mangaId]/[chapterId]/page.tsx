@@ -3,7 +3,6 @@
 import { useState, useEffect, use, useRef, useCallback } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
 
 interface Page { page: number; url: string }
 
@@ -17,6 +16,7 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
   const [chapters, setChapters] = useState<any[]>([])
   const [curIdx, setCurIdx] = useState(-1)
   const [chapterName, setChapterName] = useState('')
+  const [mangaName, setMangaName] = useState('')
   const [readProgress, setReadProgress] = useState(0)
   const [showChapterList, setShowChapterList] = useState(false)
   // Bars (topbar + bottombar) visibility — hidden by default, toggle on tap
@@ -49,25 +49,22 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
         setCurIdx(idx)
         const chName = chs[idx]?.name || pagesJson.chapter_name || ''
 
-        const supabase = createClient()
-        const { data: { user } } = await supabase.auth.getUser()
-        if (user) {
-          let manga_title = '', manga_cover = ''
-          try {
-            const mangaRes = await fetch(`/api/manga/${mangaId}`)
-            if (mangaRes.ok) {
-              const mangaJson = await mangaRes.json()
-              manga_title = mangaJson.title || mangaJson.data?.title || ''
-              manga_cover = mangaJson.cover || mangaJson.data?.cover_portrait_url || mangaJson.data?.cover_image_url || ''
-            }
-          } catch {}
-          const { error } = await supabase.from('reading_history').upsert({
-            user_id: user.id, manga_id: mangaId, chapter_id: chapterId,
-            chapter_name: chName || '',
-            manga_title, manga_cover,
-            read_at: new Date().toISOString(),
-          }, { onConflict: 'user_id,manga_id' }) // unique constraint di DB = (user_id, manga_id)
-          if (error) console.error('gagal simpan riwayat:', error.message)
+        let manga_title = '', manga_cover = ''
+        try {
+          const mangaRes = await fetch(`/api/manga/${mangaId}`)
+          if (mangaRes.ok) {
+            const mangaJson = await mangaRes.json()
+            manga_title = mangaJson.title || mangaJson.data?.title || ''
+            manga_cover = mangaJson.cover || mangaJson.data?.cover_portrait_url || mangaJson.data?.cover_image_url || ''
+            setMangaName(manga_title)
+          }
+        } catch {}
+        const me = await fetch('/api/auth/me', { cache: 'no-store' }).then(r => r.json()).catch(() => null)
+        if (me?.user) {
+          await fetch('/api/history', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ manga_id: mangaId, chapter_id: chapterId, chapter_name: chName, manga_title, manga_cover }),
+          }).catch(() => {})
         }
       } catch {
         setError('Gagal memuat chapter. Coba lagi.')
@@ -136,7 +133,7 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
   const goToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
   const goToBottom = () => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })
 
-  const mangaTitle = chapters[curIdx]?.manga_title || ''
+  const mangaTitle = mangaName
   const currentChapterName = chapters[curIdx]?.name || chapterName || 'Memuat...'
 
   return (

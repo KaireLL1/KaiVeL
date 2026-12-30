@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/client'
+import { notifyAuthChange } from '@/lib/auth-client'
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -12,7 +12,6 @@ export default function RegisterPage() {
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [success, setSuccess] = useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -23,68 +22,21 @@ export default function RegisterPage() {
     if (password.length < 6) { setError('Password minimal 6 karakter.'); return }
 
     setLoading(true)
-    const supabase = createClient()
-    const { data, error: err } = await supabase.auth.signUp({ email, password })
+    const res = await fetch('/api/auth/register', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    }).catch(() => null)
     setLoading(false)
 
-    if (err) {
-      // Map Supabase error messages ke Bahasa Indonesia
-      if (err.message.toLowerCase().includes('already registered') ||
-          err.message.toLowerCase().includes('already been registered') ||
-          err.message.toLowerCase().includes('user already exists')) {
-        setError('Email ini sudah terdaftar. Silakan login atau gunakan email lain.')
-      } else if (err.message.toLowerCase().includes('invalid email')) {
-        setError('Format email tidak valid.')
-      } else if (err.message.toLowerCase().includes('password')) {
-        setError('Password terlalu lemah. Gunakan minimal 6 karakter.')
-      } else {
-        setError('Pendaftaran gagal: ' + err.message)
-      }
+    if (!res?.ok) {
+      const msg = await res?.json().catch(() => null)
+      setError(msg?.error || 'Pendaftaran gagal. Coba lagi.')
       return
     }
 
-    // Supabase kadang tidak return error untuk email yang sudah ada
-    // tapi mengembalikan user dengan identities kosong
-    if (data?.user && (!data.user.identities || data.user.identities.length === 0)) {
-      setError('Email ini sudah terdaftar. Silakan login atau gunakan email lain.')
-      return
-    }
-
-    // Sukses — cek apakah perlu konfirmasi email
-    if (data?.user && !data.user.email_confirmed_at) {
-      setSuccess(true)
-    } else {
-      router.push('/')
-    }
-  }
-
-  if (success) {
-    return (
-      <div className="auth-page">
-        <div className="auth-card fade-in" style={{ textAlign: 'center' }}>
-          <div style={{
-            width: 56, height: 56, borderRadius: '50%',
-            background: 'rgba(74,222,128,0.12)', border: '1px solid rgba(74,222,128,0.3)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            margin: '0 auto 20px'
-          }}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4ade80" strokeWidth="2.5">
-              <polyline points="20 6 9 17 4 12"/>
-            </svg>
-          </div>
-          <h2 style={{ fontFamily: 'Inter, sans-serif', fontSize: 20, fontWeight: 700, marginBottom: 10 }}>
-            Cek Email Kamu!
-          </h2>
-          <p style={{ fontSize: 13, color: 'var(--gray-1)', lineHeight: 1.6, marginBottom: 24 }}>
-            Kami mengirim link konfirmasi ke <strong>{email}</strong>.<br />
-            Klik link tersebut untuk aktivasi akun kamu.
-          </p>
-          <Link href="/auth/login" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', padding: '11px' }}>
-            Ke Halaman Login
-          </Link>
-        </div>
-      </div>
-    )
+    notifyAuthChange()
+    router.push('/')
+    router.refresh()
   }
 
   return (

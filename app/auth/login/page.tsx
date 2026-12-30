@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/client'
+import { notifyAuthChange } from '@/lib/auth-client'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -15,11 +15,15 @@ export default function LoginPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(''); setLoading(true)
-    const supabase = createClient()
-    const { error: err } = await supabase.auth.signInWithPassword({ email, password })
+    const res = await fetch('/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    }).catch(() => null)
     setLoading(false)
-    if (err) { setError('Email atau password salah.'); return }
+    if (!res?.ok) { setError('Email atau password salah.'); return }
+    notifyAuthChange()
     router.push('/')
+    router.refresh()
   }
 
   return (

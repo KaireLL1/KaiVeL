@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { createClient } from '@/lib/supabase/client'
 
 interface BookmarkButtonProps {
   mangaId: string
@@ -13,25 +12,16 @@ export default function BookmarkButton({ mangaId, title, cover }: BookmarkButton
   const [bookmarked, setBookmarked] = useState(false)
   const [loading, setLoading] = useState(true)
   const [user, setUser] = useState<any>(null)
-  const supabase = createClient()
 
   useEffect(() => {
-    async function init() {
-      const { data: { user } } = await supabase.auth.getUser()
-      setUser(user)
-      if (!user) { setLoading(false); return }
-
-      const { data } = await supabase
-        .from('bookmarks')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('manga_id', mangaId)
-        .single()
-
-      setBookmarked(!!data)
-      setLoading(false)
-    }
-    init()
+    fetch(`/api/bookmarks?manga_id=${encodeURIComponent(mangaId)}`, { cache: 'no-store' })
+      .then(r => r.json())
+      .then(json => {
+        setUser(json.bookmarked !== null)
+        setBookmarked(!!json.bookmarked)
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false))
   }, [mangaId])
 
   async function toggle() {
@@ -42,16 +32,13 @@ export default function BookmarkButton({ mangaId, title, cover }: BookmarkButton
 
     setLoading(true)
     if (bookmarked) {
-      await supabase
-        .from('bookmarks')
-        .delete()
-        .eq('user_id', user.id)
-        .eq('manga_id', mangaId)
+      await fetch(`/api/bookmarks?manga_id=${encodeURIComponent(mangaId)}`, { method: 'DELETE' })
       setBookmarked(false)
     } else {
-      await supabase
-        .from('bookmarks')
-        .insert({ user_id: user.id, manga_id: mangaId, title, cover })
+      await fetch('/api/bookmarks', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ manga_id: mangaId, title, cover }),
+      })
       setBookmarked(true)
     }
     setLoading(false)

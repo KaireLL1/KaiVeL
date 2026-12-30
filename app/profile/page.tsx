@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/server'
+import { getSessionUser, readDb } from '@/lib/store'
 import ProfileHeader from '@/components/ProfileHeader'
 import HistoryGrid from '@/components/HistoryGrid'
 
@@ -12,20 +12,13 @@ function getAvatarColor(userId: string) {
 }
 
 export default async function ProfilePage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await getSessionUser()
   if (!user) redirect('/auth/login')
 
-  // Ambil semua data hanya dari Supabase — tidak ada external API call
-  const [bookmarksRes, historyRes, profileRes] = await Promise.all([
-    supabase.from('bookmarks').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
-    supabase.from('reading_history').select('*').eq('user_id', user.id).order('read_at', { ascending: false }),
-    supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle(),
-  ])
-
-  const bookmarks = bookmarksRes.data || []
-  const historyRaw = historyRes.data || []
-  const profile = profileRes.data
+  const db = readDb()
+  const bookmarks = db.bookmarks.filter(b => b.user_id === user.id).sort((a, b) => b.created_at.localeCompare(a.created_at))
+  const historyRaw = db.history.filter(h => h.user_id === user.id).sort((a, b) => b.read_at.localeCompare(a.read_at))
+  const profile = db.profiles.find(p => p.user_id === user.id) || null
 
   const savedUsername = profile?.username || user.email?.split('@')[0] || 'User'
   const savedBio = profile?.bio || ''
