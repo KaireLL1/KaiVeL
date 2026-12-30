@@ -1,4 +1,4 @@
-const BASE = process.env.SHINIGAMI_API_URL || 'https://api.shngm.io'
+const BASE = process.env.SHINIGAMI_API_URL || 'https://api.shinigami.io'
 const ORIGIN = process.env.SHINIGAMI_ORIGIN || 'https://app.shinigami.asia'
 
 const HEADERS = {
@@ -59,8 +59,20 @@ export async function getMangaDetail(mangaId: string) {
 }
 
 // ── Chapters ──────────────────────────────────
+// API mengabaikan page_size: default cuma 12 chapter per request. Parameter yang berlaku `limit`
+// (maks 1000) + `cursor`. Jadi semua halaman dikumpulkan sampai has_next habis.
 export async function getChapterList(mangaId: string) {
-  return shngmFetch(`/v1/chapter/${mangaId}/list`, { page_size: 3000 })
+  const all: any[] = []
+  let cursor: string | undefined
+  for (let i = 0; i < 100; i++) {
+    const res = await shngmFetch(`/v1/chapter/${mangaId}/list`, { limit: 1000, ...(cursor ? { cursor } : {}) })
+    const page = res?.data
+    if (!Array.isArray(page) || page.length === 0) break
+    all.push(...page)
+    if (!res?.meta?.has_next || !res.meta.next_cursor || res.meta.next_cursor === cursor) break
+    cursor = res.meta.next_cursor
+  }
+  return all
 }
 
 // ── Chapter Pages ─────────────────────────────

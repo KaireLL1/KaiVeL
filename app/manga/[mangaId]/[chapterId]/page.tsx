@@ -47,6 +47,7 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
         setChapters(chs)
         const idx = chs.findIndex((c: any) => c.chapter_id === chapterId)
         setCurIdx(idx)
+        const chName = chs[idx]?.name || pagesJson.chapter_name || ''
 
         const supabase = createClient()
         const { data: { user } } = await supabase.auth.getUser()
@@ -60,11 +61,13 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
               manga_cover = mangaJson.cover || mangaJson.data?.cover_portrait_url || mangaJson.data?.cover_image_url || ''
             }
           } catch {}
-          await supabase.from('reading_history').upsert({
+          const { error } = await supabase.from('reading_history').upsert({
             user_id: user.id, manga_id: mangaId, chapter_id: chapterId,
-            chapter_name: chs[idx]?.name || '', manga_title, manga_cover,
+            chapter_name: chName || '',
+            manga_title, manga_cover,
             read_at: new Date().toISOString(),
-          }, { onConflict: 'user_id,manga_id,chapter_id' })
+          }, { onConflict: 'user_id,manga_id' }) // unique constraint di DB = (user_id, manga_id)
+          if (error) console.error('gagal simpan riwayat:', error.message)
         }
       } catch {
         setError('Gagal memuat chapter. Coba lagi.')

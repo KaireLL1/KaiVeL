@@ -12,12 +12,15 @@ export async function GET(_: NextRequest, { params }: { params: Promise<{ chapte
     let baseUrl = ''
     let path = ''
     let rawPages: string[] = []
+    let chapterName = ''
 
     if (raw?.data?.chapter) {
       const d = raw.data
       baseUrl = d.base_url || d.base_url_low || ''
       path = d.chapter?.path || ''
       rawPages = d.chapter?.data || []
+      const num = String(d.chapter_number ?? '').replace('.0', '')
+      if (num) chapterName = `Chapter ${num}${d.chapter_title ? ` - ${d.chapter_title}` : ''}`
     } else if (raw?.page_list?.chapter_page) {
       const pl = raw.page_list.chapter_page
       baseUrl = CDN
@@ -37,6 +40,7 @@ export async function GET(_: NextRequest, { params }: { params: Promise<{ chapte
 
     return NextResponse.json({
       chapter_id: chapterId,
+      chapter_name: chapterName,
       total_pages: pages.length,
       pages,
     })

@@ -4,11 +4,7 @@ import { getChapterList } from '@/lib/api'
 export async function GET(_: NextRequest, { params }: { params: Promise<{ mangaId: string }> }) {
   try {
     const { mangaId } = await params
-    const raw = await getChapterList(mangaId)
-    let list: any[] = []
-    if (Array.isArray(raw)) list = raw
-    else if (raw?.data) list = raw.data
-    else if (raw?.chapter_list) list = raw.chapter_list
+    const list = await getChapterList(mangaId)
 
     const chapters = list.map((item: any) => {
       const num = String(item.chapter_number || item.number || '').replace('.0', '')

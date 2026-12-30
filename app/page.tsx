@@ -23,12 +23,13 @@ function mapManga(item: any) {
 }
 
 export default async function HomePage() {
+  // Jangan biarkan upstream yang sedang down menggagalkan prerender/build.
   const [popularRes, latestRes] = await Promise.all([
-    getPopular(1, 12),
-    getLatest(1, 12),
+    getPopular(1, 12).catch(() => ({ data: [] })),
+    getLatest(1, 12).catch(() => ({ data: [] })),
   ])
-  const popular = (popularRes.data || []).map(mapManga)
-  const latest  = (latestRes.data  || []).map(mapManga)
+  const popular = ((popularRes as any).data || []).map(mapManga)
+  const latest  = ((latestRes  as any).data || []).map(mapManga)
 
   return (
     <div className="fade-in home-snap-container">
