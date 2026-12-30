@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { fetchMe } from '@/lib/auth-client'
+import { createClient } from '@/lib/supabase/client'
 
 interface SearchResult {
   manga_id: string
@@ -40,13 +40,24 @@ export default function Navbar() {
   const debouncedQuery = useDebounce(query, 320)
 
   useEffect(() => {
-    const load = () => fetchMe().then(me => {
-      setUser(me.user)
-      setAvatarUrl(me.profile?.avatar_url || null)
+    const supabase = createClient()
+    supabase.auth.getUser().then(({ data }) => {
+      setUser(data.user)
+      if (data.user) {
+        supabase.from('profiles').select('avatar_url').eq('user_id', data.user.id).maybeSingle()
+          .then(({ data: p }) => setAvatarUrl(p?.avatar_url || null))
+      }
     })
-    load()
-    window.addEventListener('kv-auth-change', load)
-    return () => window.removeEventListener('kv-auth-change', load)
+    const { data: sub } = supabase.auth.onAuthStateChange((_, session) => {
+      setUser(session?.user ?? null)
+      if (session?.user) {
+        supabase.from('profiles').select('avatar_url').eq('user_id', session.user.id).maybeSingle()
+          .then(({ data: p }) => setAvatarUrl(p?.avatar_url || null))
+      } else {
+        setAvatarUrl(null)
+      }
+    })
+    return () => sub.subscription.unsubscribe()
   }, [])
 
   // Close dropdowns on outside click
@@ -104,10 +115,9 @@ export default function Navbar() {
 
   async function confirmLogout() {
     setShowLogoutModal(false)
-    await fetch('/api/auth/logout', { method: 'POST' })
-    window.dispatchEvent(new Event('kv-auth-change'))
+    const supabase = createClient()
+    await supabase.auth.signOut()
     router.push('/')
-    router.refresh()
   }
 
   const links = [

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef } from 'react'
+import { createClient } from '@/lib/supabase/client'
 
 interface Props {
   userId: string
@@ -28,6 +29,7 @@ export default function ProfileHeader({
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
+  const supabase = createClient()
   const avatarLetter = (username || email)?.[0]?.toUpperCase() || 'U'
 
   // ── Avatar Upload ────────────────────────────
@@ -43,40 +45,44 @@ export default function ProfileHeader({
     if (!file.type.startsWith('image/')) { setError('File harus berupa gambar'); return }
     if (file.size > 3 * 1024 * 1024) { setError('Ukuran file maksimal 3MB'); return }
 
+    // Preview dulu
+    const reader = new FileReader()
+    reader.onload = (ev) => setAvatarPreview(ev.target?.result as string)
+    reader.readAsDataURL(file)
+
     setUploadingAvatar(true)
     setError('')
     try {
-      // Resize ke 256x256 JPEG di browser lalu simpan sebagai data URL
-      const dataUrl: string = await new Promise((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onerror = () => reject(new Error('gagal baca file'))
-        reader.onload = () => {
-          const img = new Image()
-          img.onerror = () => reject(new Error('bukan gambar valid'))
-          img.onload = () => {
-            const size = 256
-            const canvas = document.createElement('canvas')
-            canvas.width = size
-            canvas.height = size
-            const ctx = canvas.getContext('2d')!
-            const s = Math.min(img.width, img.height)
-            ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size)
-            resolve(canvas.toDataURL('image/jpeg', 0.85))
-          }
-          img.src = reader.result as string
-        }
-        reader.readAsDataURL(file)
-      })
+      const ext = file.name.split('.').pop()
+      const path = `${userId}/avatar.${ext}`
 
-      const res = await fetch('/api/profile', {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ avatar_url: dataUrl }),
-      })
-      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || 'gagal simpan')
-      window.dispatchEvent(new Event('kv-auth-change'))
-      setAvatarUrl(dataUrl)
+      // Upload ke Supabase Storage bucket 'avatars'
+      const { error: uploadErr } = await supabase.storage
+        .from('avatars')
+        .upload(path, file, { upsert: true, contentType: file.type })
+
+      if (uploadErr) throw uploadErr
+
+      // Ambil public URL
+      const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(path)
+      const publicUrl = urlData.publicUrl + `?t=${Date.now()}` // cache-bust
+
+      // Simpan ke profiles
+      const { error: dbErr } = await supabase.from('profiles').upsert({
+        user_id: userId,
+        username,
+        bio,
+        avatar_url: urlData.publicUrl,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'user_id' })
+
+      if (dbErr) throw dbErr
+
+      setAvatarUrl(publicUrl)
+      setAvatarPreview(null)
     } catch (err: any) {
       setError('Gagal upload: ' + (err.message || 'coba lagi'))
+      setAvatarPreview(null)
     }
     setUploadingAvatar(false)
     // Reset input supaya bisa upload file sama lagi
@@ -92,14 +98,12 @@ export default function ProfileHeader({
     if (!/^[a-zA-Z0-9_]+$/.test(val)) { setError('Hanya huruf, angka, dan underscore'); return }
 
     setSaving(true); setError('')
-    const res = await fetch('/api/profile', {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: val }),
-    })
+    const { error: err } = await supabase.from('profiles').upsert({
+      user_id: userId, username: val, bio, updated_at: new Date().toISOString()
+    }, { onConflict: 'user_id' })
     setSaving(false)
 
-    if (!res.ok) { setError('Gagal menyimpan: ' + ((await res.json().catch(() => null))?.error || 'coba lagi')); return }
-    window.dispatchEvent(new Event('kv-auth-change'))
+    if (err) { setError('Gagal menyimpan: ' + err.message); return }
     setUsername(val)
     setEditingUsername(false)
   }
@@ -108,19 +112,18 @@ export default function ProfileHeader({
   async function saveBio() {
     const val = bioInput.trim()
     setSaving(true); setError('')
-    const res = await fetch('/api/profile', {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ bio: val }),
-    })
+    const { error: err } = await supabase.from('profiles').upsert({
+      user_id: userId, username, bio: val, updated_at: new Date().toISOString()
+    }, { onConflict: 'user_id' })
     setSaving(false)
 
-    if (!res.ok) { setError('Gagal menyimpan: ' + ((await res.json().catch(() => null))?.error || 'coba lagi')); return }
+    if (err) { setError('Gagal menyimpan: ' + err.message); return }
     setBio(val)
     setEditingBio(false)
   }
 
   function handleLogout() {
-    fetch('/api/auth/logout', { method: 'POST' }).then(() => { window.location.href = '/' })
+    supabase.auth.signOut().then(() => { window.location.href = '/' })
   }
 
   const displayAvatar = avatarPreview || avatarUrl

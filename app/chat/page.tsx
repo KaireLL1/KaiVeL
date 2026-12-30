@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import Link from 'next/link'
-import { fetchMe } from '@/lib/auth-client'
+import { createClient } from '@/lib/supabase/client'
 
 interface ChatMessage {
   id: string
@@ -43,6 +43,7 @@ function dayLabel(dateStr: string) {
 }
 
 export default function ChatPage() {
+  const supabase = createClient()
   const [user, setUser] = useState<any>(null)
   const [chatUsername, setChatUsername] = useState('')
   const [myAvatarUrl, setMyAvatarUrl] = useState<string | null>(null)
@@ -57,43 +58,98 @@ export default function ChatPage() {
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
 
-  // Auth + username & avatar
+  // Auth + fetch username & avatar dari profiles
   useEffect(() => {
-    const load = () => fetchMe().then(me => {
-      setUser(me.user)
-      if (me.user) {
-        setChatUsername(me.profile?.username || me.user.email.split('@')[0] || 'User')
-        setMyAvatarUrl(me.profile?.avatar_url || null)
+    supabase.auth.getUser().then(async ({ data }) => {
+      const u = data.user
+      setUser(u)
+      if (u) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('username, avatar_url')
+          .eq('user_id', u.id)
+          .maybeSingle()
+        setChatUsername(profile?.username || u.email?.split('@')[0] || 'User')
+        setMyAvatarUrl(profile?.avatar_url || null)
+      }
+    })
+    const { data: sub } = supabase.auth.onAuthStateChange(async (_, session) => {
+      const u = session?.user ?? null
+      setUser(u)
+      if (u) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('username, avatar_url')
+          .eq('user_id', u.id)
+          .maybeSingle()
+        setChatUsername(profile?.username || u.email?.split('@')[0] || 'User')
+        setMyAvatarUrl(profile?.avatar_url || null)
       } else {
         setChatUsername('')
         setMyAvatarUrl(null)
       }
     })
-    load()
-    window.addEventListener('kv-auth-change', load)
-    return () => window.removeEventListener('kv-auth-change', load)
+    return () => sub.subscription.unsubscribe()
   }, [])
 
   // Fetch messages
   const fetchMessages = useCallback(async () => {
-    try {
-      const res = await fetch('/api/chat', { cache: 'no-store' })
-      if (!res.ok) return
-      const json = await res.json()
-      if (Array.isArray(json.messages)) setMessages(json.messages)
-      if (json.profiles) setUserProfiles(json.profiles)
-    } catch {}
+    const { data, error } = await supabase
+      .from('global_chat')
+      .select('*')
+      .order('created_at', { ascending: true })
+      .limit(100)
+    if (!error && data) {
+      setMessages(data)
+      // Fetch avatars for all unique users
+      const uniqueIds = [...new Set(data.map((m: ChatMessage) => m.user_id))]
+      if (uniqueIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('user_id, username, avatar_url')
+          .in('user_id', uniqueIds)
+        if (profiles) {
+          const map: Record<string, UserProfile> = {}
+          profiles.forEach((p: any) => { map[p.user_id] = { avatar_url: p.avatar_url || null, username: p.username || '' } })
+          setUserProfiles(map)
+        }
+      }
+    }
   }, [])
 
   useEffect(() => {
     fetchMessages()
   }, [fetchMessages])
 
-  // Polling tiap 3 detik sebagai pengganti realtime
+  // Realtime subscription
   useEffect(() => {
-    const t = setInterval(fetchMessages, 3000)
-    return () => clearInterval(t)
-  }, [fetchMessages])
+    const channel = supabase
+      .channel('global_chat_realtime')
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'global_chat',
+      }, (payload) => {
+        setMessages(prev => [...prev, payload.new as ChatMessage])
+      })
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'global_chat',
+      }, (payload) => {
+        setMessages(prev => prev.map(m => m.id === payload.new.id ? payload.new as ChatMessage : m))
+      })
+      .on('postgres_changes', {
+        event: 'DELETE',
+        schema: 'public',
+        table: 'global_chat',
+      }, (payload) => {
+        setMessages(prev => prev.filter(m => m.id !== payload.old.id))
+      })
+      .subscribe()
+
+    return () => { supabase.removeChannel(channel) }
+  }, [])
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
@@ -107,11 +163,11 @@ export default function ChatPage() {
     if (text.length > 500) return
     setInput('')
     setSending(true)
-    await fetch('/api/chat', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: text }),
-    }).catch(() => {})
-    await fetchMessages()
+    await supabase.from('global_chat').insert({
+      user_id: user.id,
+      username: chatUsername || user.email?.split('@')[0] || 'User',
+      message: text,
+    })
     setSending(false)
     inputRef.current?.focus()
   }
@@ -126,8 +182,7 @@ export default function ChatPage() {
   // Delete message
   async function deleteMessage(id: string) {
     if (!confirm('Hapus pesan ini?')) return
-    await fetch(`/api/chat?id=${encodeURIComponent(id)}`, { method: 'DELETE' })
-    await fetchMessages()
+    await supabase.from('global_chat').delete().eq('id', id)
   }
 
   // Start editing
@@ -139,11 +194,11 @@ export default function ChatPage() {
   // Save edit
   async function saveEdit(id: string) {
     if (!editText.trim()) return
-    await fetch('/api/chat', {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, message: editText.trim() }),
-    })
-    await fetchMessages()
+    await supabase.from('global_chat').update({
+      message: editText.trim(),
+      edited: true,
+      updated_at: new Date().toISOString(),
+    }).eq('id', id)
     setEditingId(null)
     setEditText('')
   }

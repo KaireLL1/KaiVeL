@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { getMangaDetail, getChapterList } from '@/lib/api'
 import ChapterList from '@/components/ChapterList'
 import BookmarkButton from '@/components/BookmarkButton'
-import { getSessionUser, readDb } from '@/lib/store'
+import { createClient } from '@/lib/supabase/server'
 
 function toStatus(code: number) {
   if (code === 1) return 'Ongoing'
@@ -43,12 +43,16 @@ export default async function MangaDetailPage({ params }: { params: Promise<{ ma
   if (!d) notFound()
 
   // Get user's read history
-  const user = await getSessionUser()
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
   let readHistory: string[] = []
   if (user) {
-    readHistory = readDb().history
-      .filter(h => h.user_id === user.id && h.manga_id === mangaId)
-      .map(h => h.chapter_id)
+    const { data } = await supabase
+      .from('reading_history')
+      .select('chapter_id')
+      .eq('user_id', user.id)
+      .eq('manga_id', mangaId)
+    readHistory = (data || []).map((h: any) => h.chapter_id)
   }
 
   // Parse chapters

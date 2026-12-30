@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { fetchMe } from '@/lib/auth-client'
+import { createClient } from '@/lib/supabase/client'
 
 function HomeIcon({ active }: { active: boolean }) {
   return (
@@ -54,10 +54,10 @@ export default function BottomNav() {
   const [user, setUser] = useState<any>(null)
 
   useEffect(() => {
-    const load = () => fetchMe().then(me => setUser(me.user))
-    load()
-    window.addEventListener('kv-auth-change', load)
-    return () => window.removeEventListener('kv-auth-change', load)
+    const supabase = createClient()
+    supabase.auth.getUser().then(({ data }) => setUser(data.user))
+    const { data: sub } = supabase.auth.onAuthStateChange((_, session) => setUser(session?.user ?? null))
+    return () => sub.subscription.unsubscribe()
   }, [])
 
   // Sembunyikan di halaman reader (/manga/xxx/chapter-id)
