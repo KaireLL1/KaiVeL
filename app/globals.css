@@ -1152,9 +1152,10 @@ body.reader-mode .bottom-nav {
 }
 
 .reader-bar-btn {
-  display: flex; align-items: center; justify-content: center;
-  width: 40px; height: 40px;
-  border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px;
+  width: 52px; height: 52px;
+  border-radius: 16px;
   border: 1px solid transparent;
   background: rgba(255,255,255,0.05);
   color: var(--gray-1);
@@ -1189,9 +1190,17 @@ body.reader-mode .bottom-nav {
 }
 
 .reader-bar-progress-label {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px;
   font-size: 11px; font-weight: 700;
-  color: var(--gray-2); min-width: 36px;
+  color: var(--gray-2); min-width: 44px;
   text-align: center; letter-spacing: 0.3px;
+}
+.reader-bar-btn-label {
+  font-size: 9px; font-weight: 600;
+  line-height: 1;
+  color: var(--gray-2);
+  letter-spacing: 0.2px;
 }
 
 /* Chapter list popup */
@@ -1307,7 +1316,7 @@ body.reader-mode .bottom-nav {
   .reader-nav { flex-wrap: wrap; justify-content: center; gap: 8px; padding: 16px 12px 80px; }
   .reader-images { max-width: 100vw; }
   .reader-bar-inner { padding: 8px 10px 10px; gap: 2px; }
-  .reader-bar-btn { width: 36px; height: 36px; }
+  .reader-bar-btn { width: 48px; height: 50px; }
 
   /* Layout */
   .detail-hero { grid-template-columns: 1fr; }

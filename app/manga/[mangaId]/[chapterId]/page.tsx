@@ -321,12 +321,14 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                   <path d="M15 18l-6-6 6-6"/>
                 </svg>
+                <span className="reader-bar-btn-label">Prev</span>
               </Link>
             ) : (
               <button className="reader-bar-btn" disabled>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" opacity="0.3">
                   <path d="M15 18l-6-6 6-6"/>
                 </svg>
+                <span className="reader-bar-btn-label">Prev</span>
               </button>
             )}
 
@@ -336,6 +338,7 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
                 <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
                 <polyline points="9 22 9 12 15 12 15 22"/>
               </svg>
+              <span className="reader-bar-btn-label">Home</span>
             </Link>
 
             {/* Chapter list */}
@@ -355,10 +358,14 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
                 <line x1="3" y1="12" x2="3.01" y2="12"/>
                 <line x1="3" y1="18" x2="3.01" y2="18"/>
               </svg>
+              <span className="reader-bar-btn-label">Chapter</span>
             </button>
 
             {/* Progress label */}
-            <div className="reader-bar-progress-label">{Math.round(readProgress)}%</div>
+            <div className="reader-bar-progress-label">
+              <span>{Math.round(readProgress)}%</span>
+              <span className="reader-bar-btn-label">Progres</span>
+            </div>
 
             {/* Auto scroll play/pause */}
             <button
@@ -376,6 +383,7 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
                   <path d="M8 5.14v13.72c0 .8.87 1.3 1.56.88l10.5-6.86a1.03 1.03 0 0 0 0-1.76L9.56 4.26A1.03 1.03 0 0 0 8 5.14z"/>
                 </svg>
               )}
+              <span className="reader-bar-btn-label">Auto</span>
             </button>
 
             {/* Next Chapter */}
@@ -384,12 +392,14 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                   <path d="M9 18l6-6-6-6"/>
                 </svg>
+                <span className="reader-bar-btn-label">Next</span>
               </Link>
             ) : (
               <button className="reader-bar-btn" disabled>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" opacity="0.3">
                   <path d="M9 18l6-6-6-6"/>
                 </svg>
+                <span className="reader-bar-btn-label">Next</span>
               </button>
             )}
           </div>
