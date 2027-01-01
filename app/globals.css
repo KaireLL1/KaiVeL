@@ -1145,6 +1145,11 @@ body.reader-mode .bottom-nav {
   min-width: 62px;
   text-align: right;
 }
+.reader-auto-close {
+  width: 24px; height: 24px;
+  font-size: 11px;
+  color: var(--gray-2);
+}
 
 .reader-bar-btn {
   display: flex; align-items: center; justify-content: center;

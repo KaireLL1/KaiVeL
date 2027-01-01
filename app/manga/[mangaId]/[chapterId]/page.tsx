@@ -78,7 +78,7 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
   // Muat kecepatan auto scroll tersimpan
   useEffect(() => {
     const saved = Number(localStorage.getItem('kaivel-autoscroll-speed'))
-    if (saved >= 20 && saved <= 300) {
+    if (saved >= 20 && saved <= 1500) {
       setAutoSpeed(saved)
       autoSpeedRef.current = saved
     }
@@ -162,6 +162,7 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
   function toggleAutoScroll() {
     if (autoScroll) {
       setAutoScroll(false)
+      setShowAutoPanel(false)
       scheduleHide()
     } else {
       setAutoScroll(true)
@@ -285,13 +286,13 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
               <span className="reader-auto-label">Auto scroll</span>
               <button
                 className="reader-auto-step"
-                onClick={() => changeAutoSpeed(Math.max(20, autoSpeed - 10))}
+                onClick={() => changeAutoSpeed(Math.max(20, autoSpeed - (autoSpeed > 300 ? 50 : 10)))}
                 title="Lebih lambat"
               >−</button>
               <input
                 type="range"
                 min={20}
-                max={300}
+                max={1500}
                 step={10}
                 value={autoSpeed}
                 onChange={e => changeAutoSpeed(Number(e.target.value))}
@@ -300,10 +301,16 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
               />
               <button
                 className="reader-auto-step"
-                onClick={() => changeAutoSpeed(Math.min(300, autoSpeed + 10))}
+                onClick={() => changeAutoSpeed(Math.min(1500, autoSpeed + (autoSpeed >= 300 ? 50 : 10)))}
                 title="Lebih cepat"
               >+</button>
               <span className="reader-auto-value">{autoSpeed} px/dtk</span>
+              <button
+                className="reader-auto-step reader-auto-close"
+                onClick={() => { setShowAutoPanel(false); scheduleHide(autoScroll ? 1200 : 4000) }}
+                title="Tutup panel kecepatan"
+                aria-label="Tutup panel kecepatan"
+              >✕</button>
             </div>
           )}
 
