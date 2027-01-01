@@ -80,7 +80,8 @@ export default async function MangaDetailPage({ params }: { params: Promise<{ ma
   const genres = getNames(taxonomy.Genre)
   const authors = getNames(taxonomy.Author).join(', ')
   const artists = getNames(taxonomy.Artist).join(', ')
-  const formats = getNames(taxonomy.Format)
+  const countryLabel = d.country_id === 'KR' ? 'Manhwa' : d.country_id === 'CN' ? 'Manhua' : d.country_id === 'JP' ? 'Manga' : ''
+  const formats = getNames(taxonomy.Format).filter((f: string) => f.toLowerCase() !== countryLabel.toLowerCase())
   const status = toStatus(d.status)
   const cover = d.cover_portrait_url || d.cover_image_url || ''
   const firstChapter = chaptersMapped[chaptersMapped.length - 1]
@@ -90,12 +91,12 @@ export default async function MangaDetailPage({ params }: { params: Promise<{ ma
     <div className="fade-in">
       <div className="container">
         {/* Breadcrumb */}
-        <nav style={{ padding: '16px 0', fontSize: 13, color: 'var(--gray-2)' }}>
-          <Link href="/" style={{ color: 'var(--red)' }}>Home</Link>
-          {' / '}
-          <Link href="/explore" style={{ color: 'var(--red)' }}>Explore</Link>
-          {' / '}
-          <span>{d.title}</span>
+        <nav className="breadcrumb">
+          <Link href="/">Home</Link>
+          <span className="breadcrumb-sep">/</span>
+          <Link href="/explore">Explore</Link>
+          <span className="breadcrumb-sep">/</span>
+          <span className="breadcrumb-current">{d.title}</span>
         </nav>
 
         {/* Detail Hero */}
@@ -122,9 +123,11 @@ export default async function MangaDetailPage({ params }: { params: Promise<{ ma
 
             {/* Score */}
             {d.score && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-                <span style={{ fontSize: 20, fontWeight: 800, color: '#fbbf24' }}>★ {Number(d.score).toFixed(1)}</span>
-                <span style={{ fontSize: 13, color: 'var(--gray-2)' }}>/ 10</span>
+              <div className="detail-score-row">
+                <span className="detail-score">★ {Number(d.score).toFixed(1)}</span>
+                <span className="detail-score-max">/ 10</span>
+                <span className="detail-score-dot" />
+                <span>{chaptersMapped.length} chapter</span>
               </div>
             )}
 
@@ -135,9 +138,9 @@ export default async function MangaDetailPage({ params }: { params: Promise<{ ma
 
             {/* Genres */}
             {genres.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 20 }}>
+              <div className="detail-genres">
                 {genres.map((g: string) => (
-                  <Link key={g} href={`/explore?genre=${encodeURIComponent(g)}`} className="badge badge-gray">
+                  <Link key={g} href={`/explore?genre=${encodeURIComponent(g)}`} className="genre-chip">
                     {g}
                   </Link>
                 ))}
@@ -202,12 +205,7 @@ export default async function MangaDetailPage({ params }: { params: Promise<{ ma
 
           {/* Login hint for non-authenticated users */}
           {!user && (
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: 10,
-              background: 'rgba(230,57,70,0.06)', border: '1px solid var(--border-red)',
-              borderRadius: 'var(--r-sm)', padding: '10px 14px',
-              fontSize: 12, color: 'var(--gray-1)', marginBottom: 12
-            }}>
+            <div className="login-hint">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: 'var(--red)', flexShrink: 0 }}>
                 <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 6v4m0 4h.01"/>
               </svg>

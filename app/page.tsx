@@ -48,8 +48,11 @@ export default async function HomePage() {
         <section className="section">
           <div className="container">
             <div className="section-header">
-              <h2 className="section-title">Populer</h2>
-              <Link href="/explore?sort=popular" className="section-link">Lihat semua →</Link>
+              <div>
+                <h2 className="section-title">Populer</h2>
+                <p className="section-subtitle">Paling banyak dibaca minggu ini</p>
+              </div>
+              <Link href="/explore?sort=popular" className="section-link">Lihat semua <span aria-hidden>→</span></Link>
             </div>
             <MangaGrid items={popular} />
           </div>
@@ -61,8 +64,11 @@ export default async function HomePage() {
         <section className="section">
           <div className="container">
             <div className="section-header">
-              <h2 className="section-title">Update Terbaru</h2>
-              <Link href="/explore?sort=latest" className="section-link">Lihat semua →</Link>
+              <div>
+                <h2 className="section-title">Update Terbaru</h2>
+                <p className="section-subtitle">Chapter baru yang baru rilis</p>
+              </div>
+              <Link href="/explore?sort=latest" className="section-link">Lihat semua <span aria-hidden>→</span></Link>
             </div>
             <MangaGrid items={latest} />
           </div>

@@ -76,16 +76,16 @@ function ExploreContent() {
   return (
     <div className="fade-in">
       <div className="container">
-        <div style={{ padding: '32px 0 0' }}>
-          <h1 style={{ fontSize: 'clamp(24px, 4vw, 36px)', fontWeight: 800, marginBottom: 6 }}>🔍 Explore Manga</h1>
-          <p style={{ color: 'var(--text-secondary)', marginBottom: 28 }}>
-            {totalRecord > 0 ? `${totalRecord.toLocaleString()} judul tersedia` : 'Jelajahi semua judul'}
+        <div className="page-head">
+          <h1 className="page-title">Explore</h1>
+          <p className="page-subtitle">
+            {totalRecord > 0 ? `${totalRecord.toLocaleString('id-ID')} judul tersedia` : 'Jelajahi semua judul'}
           </p>
 
           {/* Sort */}
-          <div style={{ marginBottom: 12 }}>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Urutkan</div>
-            <div className="filter-bar" style={{ marginBottom: 0 }}>
+          <div className="filter-group">
+            <div className="filter-label">Urutkan</div>
+            <div className="filter-bar">
               {SORTS.map((s) => (
                 <button key={s.value} className={`filter-chip ${sort === s.value ? 'active' : ''}`} onClick={() => changeSort(s.value)}>
                   {s.label}
@@ -95,9 +95,9 @@ function ExploreContent() {
           </div>
 
           {/* Type filter */}
-          <div style={{ marginBottom: 28 }}>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Tipe</div>
-            <div className="filter-bar" style={{ marginBottom: 0 }}>
+          <div className="filter-group">
+            <div className="filter-label">Tipe</div>
+            <div className="filter-bar">
               {TYPES.map((t) => (
                 <button key={t.value} className={`filter-chip ${type === t.value ? 'active' : ''}`} onClick={() => changeType(t.value)}>
                   {t.label}
@@ -112,7 +112,7 @@ function ExploreContent() {
           <div className="manga-grid">
             {Array(24).fill(0).map((_, i) => (
               <div key={i}>
-                <div className="skeleton" style={{ aspectRatio: '2/3', borderRadius: 'var(--radius-md)', marginBottom: 8 }} />
+                <div className="skeleton" style={{ aspectRatio: '2/3', borderRadius: 'var(--r-md)', marginBottom: 8 }} />
                 <div className="skeleton" style={{ height: 14, width: '80%', marginBottom: 6 }} />
                 <div className="skeleton" style={{ height: 12, width: '50%' }} />
               </div>
@@ -124,15 +124,13 @@ function ExploreContent() {
 
         {/* Pagination */}
         {!loading && (
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 10, padding: '40px 0' }}>
+          <div className="pagination-bar">
             <button
               className="btn btn-ghost"
               disabled={page <= 1}
               onClick={() => setPage(p => p - 1)}
             >← Sebelumnya</button>
-            <div style={{ padding: '10px 16px', background: 'var(--bg-card)', borderRadius: 'var(--radius-sm)', fontSize: 14, border: '1px solid var(--border)' }}>
-              Halaman {page}
-            </div>
+            <div className="pagination-page">Halaman {page}</div>
             <button
               className="btn btn-ghost"
               disabled={!hasNext}

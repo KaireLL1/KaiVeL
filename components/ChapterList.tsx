@@ -43,12 +43,13 @@ export default function ChapterList({ mangaId, chapters, readChapters = [] }: Pr
           const isNew = i < 3
           return (
             <Link key={ch.chapter_id} href={`/manga/${mangaId}/${ch.chapter_id}`} className={`chapter-item${isRead ? ' read' : ''}`}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                {isNew && !isRead && <span className="chapter-new" />}
-                <div>
+              <div className="chapter-item-main">
+                <span className="chapter-num">{ch.name.match(/Chapter\s+([\d.]+)/)?.[1] || '—'}</span>
+                <div className="chapter-item-text">
                   <div className="chapter-name">{ch.name}</div>
                   {ch.date && <div className="chapter-date">{fmt(ch.date)}</div>}
                 </div>
+                {isNew && !isRead && <span className="chapter-new-badge">Baru</span>}
               </div>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: 'var(--gray-3)', flexShrink: 0 }}>
                 <path d="M9 18l6-6-6-6"/>

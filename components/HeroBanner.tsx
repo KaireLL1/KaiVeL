@@ -118,6 +118,7 @@ export default function HeroBanner() {
 
           {/* Text info */}
           <div className="hero-banner-info">
+            <span className="hero-banner-eyebrow">#{active + 1} Trending</span>
             {current.genres?.length ? (
               <div className="hero-banner-genres">
                 {current.genres.map(g => (

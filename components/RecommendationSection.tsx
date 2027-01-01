@@ -50,8 +50,11 @@ export default function RecommendationSection() {
 
         {/* Header */}
         <div className="section-header" style={{ marginBottom: 14 }}>
-          <h2 className="section-title">Rekomendasi</h2>
-          <Link href="/explore" className="section-link">Lihat semua →</Link>
+          <div>
+            <h2 className="section-title">Rekomendasi</h2>
+            <p className="section-subtitle">Pilihan buat kamu</p>
+          </div>
+          <Link href="/explore" className="section-link">Lihat semua <span aria-hidden>→</span></Link>
         </div>
 
         {/* Filter Tabs */}
@@ -73,7 +76,7 @@ export default function RecommendationSection() {
             ? Array.from({ length: 8 }).map((_, i) => (
                 <div key={i} className="rekom-card rekom-skeleton" aria-hidden />
               ))
-            : items.map(item => (
+            : items.map((item, i) => (
                 <Link key={item.manga_id} href={`/manga/${item.manga_id}`} className="rekom-card">
                   {item.cover ? (
                     <img src={item.cover} alt={item.title} loading="lazy" />
@@ -85,6 +88,7 @@ export default function RecommendationSection() {
                       </svg>
                     </div>
                   )}
+                  <span className="rekom-card-rank">{i + 1}</span>
                   <div className="rekom-card-overlay" />
                   <div className="rekom-card-info">
                     <div className="rekom-card-title">{item.title}</div>
