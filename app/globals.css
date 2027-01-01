@@ -1862,3 +1862,21 @@ body:has(.auth-page) .navbar,
 body:has(.auth-page) .bottom-nav,
 body:has(.auth-page) .footer { display: none !important; }
 body:has(.auth-page) main { padding-bottom: 0; }
+
+/* ── Logo gambar ── */
+.navbar-brand, .footer-brand, .auth-brand {
+  display: inline-flex; align-items: center; gap: 9px;
+  text-decoration: none;
+}
+.auth-brand { flex-direction: column; gap: 10px; }
+.footer-brand { justify-content: center; }
+.logo-img {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(167,139,250,0.55);
+  box-shadow: 0 4px 14px rgba(124,58,237,0.35);
+  flex-shrink: 0;
+}
+.logo-img--sm { width: 30px; height: 30px; }
+.logo-img--lg { width: 72px; height: 72px; border-width: 3px; }

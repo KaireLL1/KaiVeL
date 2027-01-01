@@ -4,7 +4,7 @@ export default function Footer() {
       <div className="container">
         <div className="footer-inner">
           <div>
-            <div className="footer-logo">Kai<span>Vel</span></div>
+            <div className="footer-brand"><img src="/logo.jpg" alt="Logo KaiVel" className="logo-img logo-img--sm" /><span className="footer-logo">Kai<span>Vel</span></span></div>
             <p className="footer-text">Baca manga, manhwa &amp; manhua favoritmu.</p>
           </div>
           <p className="footer-text">

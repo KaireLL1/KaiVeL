@@ -166,7 +166,7 @@ export default function Navbar() {
     <>
       <nav className="navbar">
         <div className="container navbar-inner">
-          <Link href="/" className="navbar-logo">Kai<span>Vel</span></Link>
+          <Link href="/" className="navbar-brand"><img src="/logo.jpg" alt="Logo KaiVel" className="logo-img" /><span className="navbar-logo">Kai<span>Vel</span></span></Link>
 
           {/* Desktop links */}
           <div className="navbar-links">

@@ -91,7 +91,7 @@ export default function RegisterPage() {
     <div className="auth-page">
       <div className="auth-card fade-in">
         <div className="auth-logo">
-          <div className="auth-logo-text">Kai<span>Vel</span></div>
+          <div className="auth-brand"><img src="/logo.jpg" alt="Logo KaiVel" className="logo-img logo-img--lg" /><span className="auth-logo-text">Kai<span>Vel</span></span></div>
           <div style={{ fontSize: 12, color: 'var(--gray-2)', marginTop: 4 }}>Platform Baca Manga</div>
         </div>
 
