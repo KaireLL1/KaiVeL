@@ -26,6 +26,9 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
   const [autoScroll, setAutoScroll] = useState(false)
   const [autoSpeed, setAutoSpeed] = useState(80)
   const [showAutoPanel, setShowAutoPanel] = useState(false)
+  // Auto next chapter: hitung mundur 3 detik saat sudah di akhir panel
+  const [autoNextIn, setAutoNextIn] = useState<number | null>(null)
+  const autoNextCancelled = useRef(false)
   const autoSpeedRef = useRef(80)
   const lastScrollY = useRef(0)
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -89,6 +92,8 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
     setAutoScroll(false)
     setShowAutoPanel(false)
     setShowChapterList(false)
+    setAutoNextIn(null)
+    autoNextCancelled.current = false
   }, [chapterId])
 
   // Scroll progress + bars hilang saat scroll manual
@@ -199,6 +204,35 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
   const prevChapter = curIdx >= 0 && curIdx < chapters.length - 1 ? chapters[curIdx + 1] : null
   const nextChapter = curIdx > 0 ? chapters[curIdx - 1] : null
 
+  // Di akhir panel + ada chapter berikutnya → hitung mundur 3 detik
+  // lalu pindah sendiri. Scroll naik membatalkan hitung mundurnya;
+  // tombol Batal mematikan auto-next sampai user scroll naik jauh dulu.
+  useEffect(() => {
+    if (loading || error || !nextChapter || pages.length === 0) return
+    function check() {
+      const distBottom = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight)
+      if (distBottom > 400) autoNextCancelled.current = false
+      if (distBottom <= 120 && !autoNextCancelled.current) {
+        setAutoNextIn(prev => (prev === null ? 3 : prev))
+      } else if (distBottom > 300) {
+        setAutoNextIn(null)
+      }
+    }
+    check()
+    window.addEventListener('scroll', check, { passive: true })
+    return () => window.removeEventListener('scroll', check)
+  }, [loading, error, nextChapter, pages.length, chapterId])
+
+  useEffect(() => {
+    if (autoNextIn === null) return
+    if (autoNextIn <= 0) {
+      if (nextChapter) router.push(`/manga/${mangaId}/${nextChapter.chapter_id}`)
+      return
+    }
+    const t = setTimeout(() => setAutoNextIn(v => (v === null ? null : v - 1)), 1000)
+    return () => clearTimeout(t)
+  }, [autoNextIn, nextChapter, mangaId, router])
+
   const mangaTitle = chapters[curIdx]?.manga_title || ''
   const currentChapterName = chapters[curIdx]?.name || chapterName || 'Memuat...'
 
@@ -269,6 +303,23 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
               />
             </div>
           ))}
+        </div>
+      )}
+
+      {/* ── Auto next chapter countdown ── */}
+      {autoNextIn !== null && nextChapter && (
+        <div className="reader-autonext" onClick={e => e.stopPropagation()}>
+          <span className="reader-autonext-text">
+            Chapter berikutnya dalam <strong>{autoNextIn}</strong> detik
+          </span>
+          <button
+            className="reader-autonext-btn"
+            onClick={() => { autoNextCancelled.current = true; setAutoNextIn(null) }}
+          >Batal</button>
+          <button
+            className="reader-autonext-btn reader-autonext-btn--go"
+            onClick={() => router.push(`/manga/${mangaId}/${nextChapter.chapter_id}`)}
+          >Sekarang</button>
         </div>
       )}
 
