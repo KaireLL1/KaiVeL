@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { getMangaDetail, getChapterList } from '@/lib/api'
 import ChapterList from '@/components/ChapterList'
+import Synopsis from '@/components/Synopsis'
 import BookmarkButton from '@/components/BookmarkButton'
 import { createClient } from '@/lib/supabase/server'
 
@@ -134,7 +135,7 @@ export default async function MangaDetailPage({ params }: { params: Promise<{ ma
 
             {/* Description */}
             {d.description && (
-              <p className="detail-desc">{d.description}</p>
+              <Synopsis text={d.description} />
             )}
 
             {/* Genres */}

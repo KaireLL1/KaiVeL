@@ -1913,3 +1913,14 @@ body:has(.auth-page) main { padding-bottom: 0; }
 @media (max-width: 640px) {
   .detail-title { font-size: 22px; }
 }
+
+/* ── Sinopsis bisa dibuka penuh ── */
+.detail-desc-wrap { margin-bottom: 18px; }
+.detail-desc-wrap .detail-desc { margin-bottom: 0; }
+.detail-desc-toggle {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin-top: 6px; padding: 4px 0;
+  background: none; border: none; cursor: pointer;
+  color: #c4b5fd; font-size: 13px; font-weight: 700;
+  font-family: inherit;
+}
