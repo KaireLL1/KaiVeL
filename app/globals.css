@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Syne:wght@700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Syne:wght@700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
 :root {
   --bg: #08080f;
@@ -1901,3 +1901,15 @@ body:has(.auth-page) main { padding-bottom: 0; }
 }
 .chapter-item.read .chapter-thumb img { filter: grayscale(0.6); opacity: 0.65; }
 .chapter-item.read .chapter-thumb-num { color: var(--gray-2); }
+
+/* ── Judul detail: elegan & simple ── */
+.detail-title {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: clamp(24px, 3.4vw, 34px);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.3px;
+}
+@media (max-width: 640px) {
+  .detail-title { font-size: 22px; }
+}
