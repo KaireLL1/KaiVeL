@@ -13,6 +13,7 @@ export async function GET(_: NextRequest, { params }: { params: Promise<{ mangaI
         chapter_id: item.chapter_id || item.id || '',
         name: titlePart ? `Chapter ${num} - ${titlePart}` : `Chapter ${num}`,
         date: item.release_date || item.date || null,
+        thumbnail: item.thumbnail_image_url || null,
       }
     })
 

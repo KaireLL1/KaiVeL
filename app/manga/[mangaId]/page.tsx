@@ -72,6 +72,7 @@ export default async function MangaDetailPage({ params }: { params: Promise<{ ma
       chapter_id: item.chapter_id || item.id || '',
       name: titlePart ? `Chapter ${num} - ${titlePart}` : `Chapter ${num}`,
       date: item.release_date || item.date || null,
+      thumbnail: item.thumbnail_image_url || null,
     }
   })
 

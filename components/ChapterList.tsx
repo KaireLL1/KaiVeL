@@ -7,6 +7,7 @@ interface Chapter {
   chapter_id: string
   name: string
   date?: string
+  thumbnail?: string | null
 }
 
 interface Props {
@@ -44,7 +45,14 @@ export default function ChapterList({ mangaId, chapters, readChapters = [] }: Pr
           return (
             <Link key={ch.chapter_id} href={`/manga/${mangaId}/${ch.chapter_id}`} className={`chapter-item${isRead ? ' read' : ''}`}>
               <div className="chapter-item-main">
-                <span className="chapter-num">{ch.name.match(/Chapter\s+([\d.]+)/)?.[1] || '—'}</span>
+                {ch.thumbnail ? (
+                  <span className="chapter-thumb">
+                    <img src={ch.thumbnail} alt="" loading="lazy" />
+                    <span className="chapter-thumb-num">{ch.name.match(/Chapter\s+([\d.]+)/)?.[1] || '—'}</span>
+                  </span>
+                ) : (
+                  <span className="chapter-num">{ch.name.match(/Chapter\s+([\d.]+)/)?.[1] || '—'}</span>
+                )}
                 <div className="chapter-item-text">
                   <div className="chapter-name">{ch.name}</div>
                   {ch.date && <div className="chapter-date">{fmt(ch.date)}</div>}
