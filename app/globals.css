@@ -1974,3 +1974,12 @@ body:has(.auth-page) main { padding-bottom: 0; }
   background: linear-gradient(90deg, #8b5cf6, #6366f1);
   border-color: transparent; color: #fff;
 }
+
+/* ── Auto next pill: muat di layar HP ── */
+.reader-autonext { box-sizing: border-box; max-width: calc(100vw - 16px); }
+@media (max-width: 640px) {
+  .reader-autonext { gap: 7px; padding: 8px 8px 8px 13px; bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .reader-autonext-text { font-size: 12px; }
+  .reader-autonext-text strong { font-size: 13.5px; }
+  .reader-autonext-btn { font-size: 12px; padding: 6px 11px; }
+}
