@@ -19,8 +19,14 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
   const [chapterName, setChapterName] = useState('')
   const [readProgress, setReadProgress] = useState(0)
   const [showChapterList, setShowChapterList] = useState(false)
-  // Bars (topbar + bottombar) visibility — hidden by default, toggle on tap
+  // Bars (topbar + floating bottombar) visibility — hidden by default,
+  // muncul saat panel diketuk sekali, hilang lagi saat scroll
   const [barsVisible, setBarsVisible] = useState(false)
+  // Auto scroll: kecepatan dalam px/detik, bisa diatur user & disimpan
+  const [autoScroll, setAutoScroll] = useState(false)
+  const [autoSpeed, setAutoSpeed] = useState(80)
+  const [showAutoPanel, setShowAutoPanel] = useState(false)
+  const autoSpeedRef = useRef(80)
   const lastScrollY = useRef(0)
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const chapterListRef = useRef<HTMLDivElement>(null)
@@ -69,21 +75,36 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
     load()
   }, [mangaId, chapterId])
 
-  // Scroll progress + auto-hide bars on scroll down
+  // Muat kecepatan auto scroll tersimpan
+  useEffect(() => {
+    const saved = Number(localStorage.getItem('kaivel-autoscroll-speed'))
+    if (saved >= 20 && saved <= 300) {
+      setAutoSpeed(saved)
+      autoSpeedRef.current = saved
+    }
+  }, [])
+
+  // Ganti chapter → auto scroll berhenti
+  useEffect(() => {
+    setAutoScroll(false)
+    setShowAutoPanel(false)
+    setShowChapterList(false)
+  }, [chapterId])
+
+  // Scroll progress + bars hilang saat scroll manual
   useEffect(() => {
     function onScroll() {
       const scrollTop = window.scrollY
       const docHeight = document.documentElement.scrollHeight - window.innerHeight
       setReadProgress(docHeight > 0 ? Math.min(100, (scrollTop / docHeight) * 100) : 0)
 
-      // Auto-hide bars when scrolling down
-      if (scrollTop > lastScrollY.current + 8) {
+      // Scroll (ke arah mana pun) menyembunyikan bars, kecuali scroll-nya
+      // dari auto scroll — bars yang baru dimunculkan lewat ketukan
+      // dibiarkan tampil sampai timer-nya habis.
+      if (!autoScroll && Math.abs(scrollTop - lastScrollY.current) > 8) {
         setBarsVisible(false)
+        setShowChapterList(false)
         if (hideTimer.current) clearTimeout(hideTimer.current)
-      } else if (scrollTop < lastScrollY.current - 5) {
-        // Show bars when scrolling up
-        setBarsVisible(true)
-        scheduleHide()
       }
       lastScrollY.current = scrollTop
     }
@@ -92,11 +113,63 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
       window.removeEventListener('scroll', onScroll)
       if (hideTimer.current) clearTimeout(hideTimer.current)
     }
-  }, [])
+  }, [autoScroll])
 
-  function scheduleHide() {
+  // Auto scroll loop
+  useEffect(() => {
+    if (!autoScroll) return
+    let raf = 0
+    let last = performance.now()
+    function step(now: number) {
+      const dt = (now - last) / 1000
+      last = now
+      window.scrollBy(0, autoSpeedRef.current * dt)
+      const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
+      if (atBottom) {
+        setAutoScroll(false)
+        setBarsVisible(true)
+        return
+      }
+      raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    // Sentuhan geser / roda mouse dari user = pause auto scroll
+    const pause = () => setAutoScroll(false)
+    window.addEventListener('wheel', pause, { passive: true })
+    window.addEventListener('touchmove', pause, { passive: true })
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('wheel', pause)
+      window.removeEventListener('touchmove', pause)
+    }
+  }, [autoScroll])
+
+  function scheduleHide(delay = 4000) {
     if (hideTimer.current) clearTimeout(hideTimer.current)
-    hideTimer.current = setTimeout(() => setBarsVisible(false), 3500)
+    hideTimer.current = setTimeout(() => {
+      setBarsVisible(false)
+      setShowChapterList(false)
+    }, delay)
+  }
+
+  function changeAutoSpeed(v: number) {
+    setAutoSpeed(v)
+    autoSpeedRef.current = v
+    localStorage.setItem('kaivel-autoscroll-speed', String(v))
+    scheduleHide()
+  }
+
+  function toggleAutoScroll() {
+    if (autoScroll) {
+      setAutoScroll(false)
+      scheduleHide()
+    } else {
+      setAutoScroll(true)
+      setShowAutoPanel(true)
+      // Bars menghilang sendiri biar bacanya immersive; ketuk panel
+      // sekali buat memunculkannya lagi.
+      scheduleHide(2500)
+    }
   }
 
   // Tap on panel → toggle bars
@@ -124,9 +197,6 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
 
   const prevChapter = curIdx >= 0 && curIdx < chapters.length - 1 ? chapters[curIdx + 1] : null
   const nextChapter = curIdx > 0 ? chapters[curIdx - 1] : null
-
-  const goToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
-  const goToBottom = () => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })
 
   const mangaTitle = chapters[curIdx]?.manga_title || ''
   const currentChapterName = chapters[curIdx]?.name || chapterName || 'Memuat...'
@@ -209,6 +279,34 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
             <div className="reader-progress-fill" style={{ width: `${readProgress}%` }} />
           </div>
 
+          {/* Panel kecepatan auto scroll */}
+          {showAutoPanel && (
+            <div className="reader-auto-panel" onClick={e => e.stopPropagation()}>
+              <span className="reader-auto-label">Auto scroll</span>
+              <button
+                className="reader-auto-step"
+                onClick={() => changeAutoSpeed(Math.max(20, autoSpeed - 10))}
+                title="Lebih lambat"
+              >−</button>
+              <input
+                type="range"
+                min={20}
+                max={300}
+                step={10}
+                value={autoSpeed}
+                onChange={e => changeAutoSpeed(Number(e.target.value))}
+                className="reader-auto-slider"
+                aria-label="Kecepatan auto scroll"
+              />
+              <button
+                className="reader-auto-step"
+                onClick={() => changeAutoSpeed(Math.min(300, autoSpeed + 10))}
+                title="Lebih cepat"
+              >+</button>
+              <span className="reader-auto-value">{autoSpeed} px/dtk</span>
+            </div>
+          )}
+
           <div className="reader-bar-inner" onClick={e => e.stopPropagation()}>
             {/* Prev Chapter */}
             {prevChapter ? (
@@ -225,17 +323,21 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
               </button>
             )}
 
-            {/* Scroll to top */}
-            <button className="reader-bar-btn" onClick={goToTop} title="Ke atas">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <path d="M18 15l-6-6-6 6"/>
+            {/* Home */}
+            <Link href="/" className="reader-bar-btn" title="Beranda">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                <polyline points="9 22 9 12 15 12 15 22"/>
               </svg>
-            </button>
+            </Link>
 
             {/* Chapter list */}
             <button
               className={`reader-bar-btn reader-bar-btn--chapter${showChapterList ? ' active' : ''}`}
-              onClick={() => setShowChapterList(p => !p)}
+              onClick={() => {
+                setShowChapterList(p => !p)
+                if (hideTimer.current) clearTimeout(hideTimer.current)
+              }}
               title="Daftar Chapter"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
@@ -251,11 +353,22 @@ export default function ReaderPage({ params }: { params: Promise<{ mangaId: stri
             {/* Progress label */}
             <div className="reader-bar-progress-label">{Math.round(readProgress)}%</div>
 
-            {/* Scroll to bottom */}
-            <button className="reader-bar-btn" onClick={goToBottom} title="Ke bawah">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <path d="M6 9l6 6 6-6"/>
-              </svg>
+            {/* Auto scroll play/pause */}
+            <button
+              className={`reader-bar-btn${autoScroll ? ' active' : ''}`}
+              onClick={toggleAutoScroll}
+              title={autoScroll ? 'Pause auto scroll' : 'Mulai auto scroll'}
+            >
+              {autoScroll ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="6" y="4" width="4" height="16" rx="1"/>
+                  <rect x="14" y="4" width="4" height="16" rx="1"/>
+                </svg>
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M8 5.14v13.72c0 .8.87 1.3 1.56.88l10.5-6.86a1.03 1.03 0 0 0 0-1.76L9.56 4.26A1.03 1.03 0 0 0 8 5.14z"/>
+                </svg>
+              )}
             </button>
 
             {/* Next Chapter */}
