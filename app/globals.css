@@ -1924,3 +1924,20 @@ body:has(.auth-page) main { padding-bottom: 0; }
   color: #c4b5fd; font-size: 13px; font-weight: 700;
   font-family: inherit;
 }
+
+/* ── Hero home: judul & tombol tidak kepotong di HP ── */
+.hero-banner-inner { width: 100%; min-width: 0; }
+.hero-banner-info { min-width: 0; flex: 1 1 auto; }
+.hero-banner-title {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-weight: 800; letter-spacing: -0.3px;
+  overflow-wrap: break-word;
+}
+.hero-banner-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.hero-banner-actions .btn { white-space: nowrap; }
+@media (max-width: 640px) {
+  .hero-banner-cover { width: 104px; height: 156px; }
+  .hero-banner-inner { gap: 14px; }
+  .hero-banner-title { font-size: 21px; line-height: 1.15; }
+  .hero-banner-actions .btn { padding: 11px 16px !important; font-size: 13px !important; }
+}
