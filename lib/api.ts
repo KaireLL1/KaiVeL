@@ -23,31 +23,47 @@ export async function shngmFetch(path: string, params?: Record<string, string | 
 }
 
 // ── Manga List ────────────────────────────────
+// API mengabaikan `page`/`page_size` (selalu balas 12 item pertama).
+// Pagination yang berlaku: `limit` + `offset`, dan meta hanya berisi
+// `has_next`/`limit`/`offset` — tidak ada total_page/total_record.
+function offsetFor(page: number, limit: number) {
+  return Math.max(0, (Math.max(1, page) - 1) * limit)
+}
+
+// Total judul tidak dikirim API; jumlah facet format adalah hitungan
+// terdekat yang tersedia (mis. manga+manhua+manhwa untuk semua judul).
+export function getTotalRecord(data: any, format?: string) {
+  const facet = data?.facet?.['taxonomy.Format.slug']
+  if (!facet) return Array.isArray(data?.data) ? data.data.length : 0
+  if (format) return facet[format] || 0
+  return Object.values(facet).reduce((sum: number, n: any) => sum + (Number(n) || 0), 0)
+}
+
 export async function getPopular(page = 1, limit = 30) {
-  return shngmFetch('/v1/manga/list', { page, page_size: limit, sort: 'popularity' })
+  return shngmFetch('/v1/manga/list', { limit, offset: offsetFor(page, limit), sort: 'popularity' })
 }
 
 export async function getLatest(page = 1, limit = 30) {
-  return shngmFetch('/v1/manga/list', { page, page_size: limit, sort: 'latest' })
+  return shngmFetch('/v1/manga/list', { limit, offset: offsetFor(page, limit), sort: 'latest' })
 }
 
 export async function searchManga(q: string, page = 1, limit = 30) {
-  return shngmFetch('/v1/manga/list', { page, page_size: limit, q })
+  return shngmFetch('/v1/manga/list', { limit, offset: offsetFor(page, limit), q })
 }
 
 export async function getMangaByGenre(genre: string, page = 1, limit = 30) {
-  return shngmFetch('/v1/manga/list', { page, page_size: limit, genre })
+  return shngmFetch('/v1/manga/list', { limit, offset: offsetFor(page, limit), genre })
 }
 
 export async function getMangaByCountry(countryId: string, page = 1, limit = 30) {
-  return shngmFetch('/v1/manga/list', { page, page_size: limit, country_id: countryId })
+  return shngmFetch('/v1/manga/list', { limit, offset: offsetFor(page, limit), country_id: countryId })
 }
 
 // Filter by format slug (manhwa/manhua/manga) — parameter yang benar dari API
 export async function getMangaByFormat(format: string, page = 1, limit = 30, sort = 'popular') {
   return shngmFetch('/v1/manga/list', {
-    page,
-    page_size: limit,
+    limit,
+    offset: offsetFor(page, limit),
     format,
     sort: sort === 'latest' ? 'latest' : 'popularity',
   })

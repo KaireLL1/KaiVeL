@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getPopular, getLatest, getMangaByGenre, getMangaByFormat } from '@/lib/api'
+import { getPopular, getLatest, getMangaByGenre, getMangaByFormat, getTotalRecord } from '@/lib/api'
 
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl
@@ -25,8 +25,8 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       data: data.data || [],
-      has_next_page: (data.meta?.page || 1) < (data.meta?.total_page || 1),
-      total_record: data.meta?.total_record || 0,
+      has_next_page: !!data.meta?.has_next,
+      total_record: getTotalRecord(data, type || undefined),
     })
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 })
